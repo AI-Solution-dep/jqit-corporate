@@ -34,11 +34,15 @@ export function ContactForm() {
   );
   const formRef = useRef<HTMLFormElement>(null);
   const categoryRef = useRef<HTMLSelectElement>(null);
+  // 表示した時刻。速すぎる送信をボットとして捨てるのに使う（サーバー側の isContactSubmittedTooFast）。
+  // hidden の input は再描画で defaultValue に戻るので、ref で書かず state で持つ
+  const [startedAt, setStartedAt] = useState("");
   const conversionTrackedRef = useRef(false);
   const [category, setCategory] = useState("");
 
   useEffect(() => {
     if (!formRef.current) return;
+    setStartedAt(String(Date.now()));
     const disconnect = connectContactDraft(formRef.current);
     // 下書き復元は DOM を直接書き換えるため、復元後の値を state に取り込む。
     setCategory(categoryRef.current?.value ?? "");
@@ -98,14 +102,16 @@ export function ContactForm() {
         </p>
       )}
 
+      {/* ハニーポット。hidden 属性だとボットが読み飛ばすので、画面の外に置いて隠す */}
       <input
         name="website"
         type="text"
-        hidden
+        className="absolute -left-[9999px] h-px w-px overflow-hidden"
         aria-hidden="true"
         tabIndex={-1}
         autoComplete="off"
       />
+      <input name="startedAt" type="hidden" value={startedAt} />
 
       <div className="grid grid-cols-1 gap-5 min-[600px]:grid-cols-2">
         <div className="flex flex-col gap-2">

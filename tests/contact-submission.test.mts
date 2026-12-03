@@ -30,6 +30,8 @@ function makeFormData(
     category: "サービスについて",
     message: "導入について相談したいです",
     privacy: "on",
+    // 表示からの経過時間の判定を通すため、十分に古い時刻を入れる
+    startedAt: "1",
     ...overrides,
   };
   const formData = new FormData();
@@ -56,6 +58,45 @@ const honeypotValues = [
     description: "File相当の非文字列",
   },
 ] as const;
+
+const contactNow = () => new Date("2026-12-03T00:00:00Z");
+const tooFastCases = [
+  { id: "F14-28", startedAt: undefined, description: "無い" },
+  { id: "F14-29", startedAt: "abc", description: "数値でない" },
+  { id: "F14-30", startedAt: String(contactNow().getTime() - 1000), description: "表示から1秒" },
+  { id: "F14-31", startedAt: String(contactNow().getTime() + 10000), description: "未来" },
+] as const;
+
+for (const c of tooFastCases) {
+  test(`${c.id}: 表示時刻が${c.description}なら送信せず成功を返す`, async () => {
+    const sent: EmailPayload[] = [];
+    const result = await processContactSubmission(
+      makeFormData({ startedAt: c.startedAt }),
+      configuredEnv,
+      async (payload) => {
+        sent.push(payload);
+      },
+      console,
+      contactNow,
+    );
+    assert.deepEqual(result, { status: "success", fieldErrors: {} });
+    assert.equal(sent.length, 0);
+  });
+}
+
+test("F14-32: 表示から3秒たった送信はメールを送る", async () => {
+  const sent: EmailPayload[] = [];
+  await processContactSubmission(
+    makeFormData({ startedAt: String(contactNow().getTime() - 3000) }),
+    configuredEnv,
+    async (payload) => {
+      sent.push(payload);
+    },
+    console,
+    contactNow,
+  );
+  assert.equal(sent.length, 2);
+});
 
 for (const honeypot of honeypotValues) {
   test(`${honeypot.id}: MAIL-AUTO-06 website が${honeypot.description}なら送信せず成功を返す`, async () => {

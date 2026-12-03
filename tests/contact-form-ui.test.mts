@@ -35,7 +35,9 @@ test("F13-07: ContactForm の website honeypot は視覚・アクセシビリテ
   const websiteInput = source.match(/<input[\s\S]*?name="website"[\s\S]*?\/>/)?.[0];
 
   assert.notEqual(websiteInput, undefined);
-  assert.match(websiteInput ?? "", /\shidden(?:\s|\/>)/);
+  // hidden 属性はボットに読み飛ばされるので使わず、画面の外に置く
+  assert.doesNotMatch(websiteInput ?? "", /\shidden(?:\s|\/>)/);
+  assert.match(websiteInput ?? "", /-left-\[9999px\]/);
   assert.match(websiteInput ?? "", /aria-hidden="true"/);
   assert.match(websiteInput ?? "", /tabIndex=\{-1\}/);
   assert.match(websiteInput ?? "", /autoComplete="off"/);
