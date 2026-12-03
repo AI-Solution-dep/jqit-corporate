@@ -40,6 +40,8 @@ function makeFormData(overrides: Record<string, string | undefined> = {}) {
     category: "サービスについて",
     message: "導入について相談したいです",
     privacy: "on",
+    // 表示からの経過時間の判定を通すため、十分に古い時刻を入れる
+    startedAt: "1",
     ...overrides,
   };
   const formData = new FormData();
@@ -83,9 +85,6 @@ const receiptText = [
   "",
   "■ お問い合わせ種別",
   "サービスについて",
-  "",
-  "■ お問い合わせ内容",
-  "導入について相談したいです",
   "",
   "担当者が内容を確認のうえ、原則2〜3営業日以内にご連絡いたします。",
   "お問い合わせ内容によっては、回答までお時間をいただく場合があります。あらかじめご了承ください。",
@@ -223,8 +222,19 @@ const attackMarkerCases = [
   { id: "F14-17", field: "company", marker: "COMPANY_ATTACK_MARKER" },
   { id: "F14-18", field: "email", marker: "email-attack-marker@example.com" },
   { id: "F14-19", field: "tel", marker: "TEL_ATTACK_MARKER" },
-  { id: "F14-20", field: "message", marker: "MESSAGE_ATTACK_MARKER" },
 ] as const;
+
+test("F14-20: MAIL-AUTO-02 message は社内通知に載せるが、受付メールには載せない", async () => {
+  const marker = "MESSAGE_ATTACK_MARKER";
+  const sent: EmailPayload[] = [];
+  await processContactSubmission(makeFormData({ message: marker }), configuredEnv, async (payload) => {
+    sent.push(payload);
+  });
+  assert.equal(sent.length, 2);
+  assert.ok(sent[0]?.text.includes(marker));
+  assert.ok(!`${sent[1]?.subject}
+${sent[1]?.text}`.includes(marker));
+});
 
 for (const attack of attackMarkerCases) {
   test(`${attack.id}: MAIL-AUTO-02 ${attack.field}は受付内容へ記載するが件名へ反映しない`, async () => {

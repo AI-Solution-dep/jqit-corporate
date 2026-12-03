@@ -120,9 +120,7 @@ function buildReceiptText(data: ContactData, submittedAt: string): string {
     "■ お問い合わせ種別",
     data.category,
     "",
-    "■ お問い合わせ内容",
-    data.message,
-    "",
+    // 本文は載せない。他人のアドレスを入れて、JQIT の名前で任意の文面を届ける悪用を防ぐ（2026-12-03）
     "担当者が内容を確認のうえ、原則2〜3営業日以内にご連絡いたします。",
     "お問い合わせ内容によっては、回答までお時間をいただく場合があります。あらかじめご了承ください。",
     "",
@@ -194,6 +192,19 @@ export async function verifyContactTurnstile(
   }
 }
 
+/** 表示から送信までがこれより速いものはボットとみなす */
+const CONTACT_MIN_FILL_MS = 3000;
+
+/**
+ * フォームを表示した時刻（ContactForm が startedAt に入れる）から送信までが速すぎる、
+ * または時刻が無い・壊れている送信をボットとみなす。
+ * shortcut: JS が動かない人の送信も時刻が無いので捨てる。問い合わせが減ったら見直す。
+ */
+export function isContactSubmittedTooFast(startedAt: unknown, now: number): boolean {
+  const started = typeof startedAt === "string" ? Number(startedAt) : NaN;
+  return !Number.isFinite(started) || started <= 0 || now - started < CONTACT_MIN_FILL_MS;
+}
+
 export async function processContactSubmission(
   formData: FormData,
   env: ContactEnvironment,
@@ -202,7 +213,14 @@ export async function processContactSubmission(
   getCurrentDate: () => Date = () => new Date(),
   verify = verifyContactTurnstile,
 ): Promise<ContactFormState> {
-  if (isContactHoneypotTriggered(formData.get("website") ?? "")) {
+  // ボットには成功と返す（弾かれたと気づかせない）。人を誤って捨てていないか後から数えられるよう、理由だけ残す
+  const botReason = isContactHoneypotTriggered(formData.get("website") ?? "")
+    ? "honeypot"
+    : isContactSubmittedTooFast(formData.get("startedAt"), getCurrentDate().getTime())
+      ? "too-fast"
+      : null;
+  if (botReason) {
+    logger.log(`[contact] ボットとみなして破棄しました（${botReason}、内容は記録していません）`);
     return { status: "success", fieldErrors: {} };
   }
 
