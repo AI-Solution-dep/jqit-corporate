@@ -15,14 +15,16 @@ npm run lint
 
 ## 環境変数
 
-`.env.local.example` をコピーして `.env.local` を作成。**未設定でも全ページ動作します**
-（ニュースはモックデータ、お問い合わせはサーバーログ記録にフォールバック）。
+`.env.local.example` をコピーして `.env.local` を作成。ニュースは未設定時にモックデータを表示します。お問い合わせの実配送にはメールとTurnstileの設定が必要です。
 
 | 変数 | 用途 |
 |---|---|
 | `MICROCMS_SERVICE_DOMAIN` / `MICROCMS_API_KEY` | ニュース配信（microCMS） |
 | `RESEND_API_KEY` / `CONTACT_FROM` | お問い合わせメール送信（Resend） |
 | `CONTACT_TO` / `CONTACT_TO_SALES` / `CONTACT_TO_RECRUIT` | お問い合わせ種別ごとの送信先 |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Cloudflare Turnstileの公開サイトキー（ビルド時）とサーバー専用の秘密鍵 |
+
+本番は問い合わせページのホスト名を許可した専用ウィジェットを使用します。鍵を設定した後にビルドしてください。
 
 ### microCMS スキーマ（エンドポイント: `news`）
 

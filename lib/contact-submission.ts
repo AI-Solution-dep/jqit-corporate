@@ -159,6 +159,39 @@ export function isContactHoneypotTriggered(value: unknown): boolean {
   return typeof value !== "string" || value.length > 0;
 }
 
+function standaloneUrl(value = ""): string | undefined {
+  // 通知で見られた「:https://…:」も、URLだけの入力として扱う。
+  const candidate = value.trim().replace(/^:|:$/g, "").trim();
+  if (!/^https?:\/\/[^\s]+$/i.test(candidate)) return;
+  try {
+    return new URL(candidate).href;
+  } catch {
+    return;
+  }
+}
+
+export async function verifyContactTurnstile(
+  token: FormDataEntryValue | null,
+  env: ContactEnvironment,
+  request: typeof fetch = fetch,
+): Promise<boolean> {
+  const secret = env.TURNSTILE_SECRET_KEY;
+  if (!secret || typeof token !== "string" || !token || token.length > 2048) return false;
+  try {
+    const response = await request("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body: new URLSearchParams({ secret, response: token }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return false;
+    const result = await response.json();
+    return result.success === true && result.action === "contact";
+  } catch {
+    return false;
+  }
+}
+
 /** 表示から送信までがこれより速いものはボットとみなす */
 const CONTACT_MIN_FILL_MS = 3000;
 
@@ -178,6 +211,7 @@ export async function processContactSubmission(
   sendEmail: SendContactEmail,
   logger: ContactSubmissionLogger = console,
   getCurrentDate: () => Date = () => new Date(),
+  verify = verifyContactTurnstile,
 ): Promise<ContactFormState> {
   // ボットには成功と返す（弾かれたと気づかせない）。人を誤って捨てていないか後から数えられるよう、理由だけ残す
   const botReason = isContactHoneypotTriggered(formData.get("website") ?? "")
@@ -214,6 +248,10 @@ export async function processContactSubmission(
   }
 
   const data = parsed.data;
+  const url = standaloneUrl(data.name);
+  if (url && url === standaloneUrl(data.company) && url === standaloneUrl(data.message)) {
+    return { status: "error", fieldErrors: { name: "お名前をご入力ください" } };
+  }
   const submittedAt = formatContactDate(getCurrentDate());
   const internalText = [
     `お問い合わせ日時: ${submittedAt}（日本時間）`,
@@ -229,6 +267,13 @@ export async function processContactSubmission(
   const to = getContactRecipients(data.category, env);
 
   if (apiKey && to) {
+    if (!(await verify(formData.get("cf-turnstile-response"), env))) {
+      return {
+        status: "error",
+        fieldErrors: {},
+        formError: "スパム対策の確認ができませんでした。もう一度お試しください。",
+      };
+    }
     const from = env.CONTACT_FROM ?? defaultContactSender;
     try {
       await sendEmail({

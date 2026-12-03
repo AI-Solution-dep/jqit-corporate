@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { processContactSubmission } from "../lib/contact-submission.ts";
+import { processContactSubmission as submit, verifyContactTurnstile } from "../lib/contact-submission.ts";
+
+// 既存のメール配送テストでは検証済みのリクエストを使用する。
+function processContactSubmission(...args: Parameters<typeof submit>) {
+  const [data, env, send, logger, now] = args;
+  return submit(data, env, send, logger, now, async () => true);
+}
 
 /**
  * Traceability:
@@ -279,4 +285,37 @@ test("F14-24: MAIL-AUTO-02 受付メールの会社情報は siteConfig の各�
     source,
     /〒101-0047 東京都千代田区内神田1-4-13|THE GATE Otemachi 3階|03-5577-6105|https:\/\/www\.jqit\.co\.jp/,
   );
+});
+
+test("同じURLだけの3項目はメールを送らず、通常の参考URLは通す", async () => {
+  for (const url of ["https://example.org/contact", ":https://example.org/contact:"]) {
+    const sent: EmailPayload[] = [];
+    const result = await processContactSubmission(makeFormData({ name: url, company: url, message: url }), configuredEnv, async m => { sent.push(m); });
+    assert.equal(result.status, "error");
+    assert.equal(sent.length, 0);
+  }
+  const sent: EmailPayload[] = [];
+  const result = await processContactSubmission(makeFormData({ message: "Please review https://example.org/contact" }), configuredEnv, async m => { sent.push(m); });
+  assert.equal(result.status, "success");
+  assert.equal(sent.length, 2);
+});
+
+test("Turnstile未検証時は2通とも送信しない", async () => {
+  const sent: EmailPayload[] = [];
+  const result = await submit(makeFormData(), configuredEnv, async m => { sent.push(m); });
+  assert.equal(result.status, "error");
+  assert.equal(sent.length, 0);
+});
+
+test("Turnstileは問い合わせ用の成功応答のみ受理する", async () => {
+  const env = { TURNSTILE_SECRET_KEY: "test" };
+  for (const [success, action, expected] of [[true, "contact", true], [false, "contact", false], [true, "other", false]] as const) {
+    assert.equal(await verifyContactTurnstile("token", env, async (url, init) => {
+      assert.equal(url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
+      assert.equal(init?.method, "POST");
+      assert.equal((init?.body as URLSearchParams).get("response"), "token");
+      return Response.json({ success, action });
+    }), expected);
+  }
+  assert.equal(await verifyContactTurnstile("token", env, async () => { throw new Error(); }), false);
 });
