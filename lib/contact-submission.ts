@@ -179,11 +179,14 @@ export async function processContactSubmission(
   logger: ContactSubmissionLogger = console,
   getCurrentDate: () => Date = () => new Date(),
 ): Promise<ContactFormState> {
-  // ボットには成功と返す（弾かれたと気づかせない）
-  if (
-    isContactHoneypotTriggered(formData.get("website") ?? "") ||
-    isContactSubmittedTooFast(formData.get("startedAt"), getCurrentDate().getTime())
-  ) {
+  // ボットには成功と返す（弾かれたと気づかせない）。人を誤って捨てていないか後から数えられるよう、理由だけ残す
+  const botReason = isContactHoneypotTriggered(formData.get("website") ?? "")
+    ? "honeypot"
+    : isContactSubmittedTooFast(formData.get("startedAt"), getCurrentDate().getTime())
+      ? "too-fast"
+      : null;
+  if (botReason) {
+    logger.log(`[contact] ボットとみなして破棄しました（${botReason}、内容は記録していません）`);
     return { status: "success", fieldErrors: {} };
   }
 

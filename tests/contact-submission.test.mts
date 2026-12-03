@@ -70,17 +70,22 @@ const tooFastCases = [
 for (const c of tooFastCases) {
   test(`${c.id}: 表示時刻が${c.description}なら送信せず成功を返す`, async () => {
     const sent: EmailPayload[] = [];
+    const logs: unknown[][] = [];
     const result = await processContactSubmission(
-      makeFormData({ startedAt: c.startedAt }),
+      makeFormData({ startedAt: c.startedAt, message: "SECRET_BODY" }),
       configuredEnv,
       async (payload) => {
         sent.push(payload);
       },
-      console,
+      { error: () => {}, log: (...args) => logs.push(args) },
       contactNow,
     );
     assert.deepEqual(result, { status: "success", fieldErrors: {} });
     assert.equal(sent.length, 0);
+    // 捨てたことは数えられるように残すが、中身は残さない
+    assert.equal(logs.length, 1);
+    assert.match(String(logs[0][0]), /too-fast/);
+    assert.doesNotMatch(JSON.stringify(logs), /SECRET_BODY/);
   });
 }
 
