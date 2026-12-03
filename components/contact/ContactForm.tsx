@@ -1,5 +1,6 @@
 "use client";
 
+import { ContactTurnstile } from "./ContactTurnstile";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { submitContact } from "@/app/contact/actions";
@@ -43,7 +44,7 @@ export function ContactForm() {
     // 下書き復元は DOM を直接書き換えるため、復元後の値を state に取り込む。
     setCategory(categoryRef.current?.value ?? "");
     return disconnect;
-  }, []);
+  }, [state]);
 
   useEffect(() => {
     if (state.status !== "success") return;
@@ -240,6 +241,8 @@ export function ContactForm() {
         </label>
         <FieldError id={errorId("privacy")} message={state.fieldErrors.privacy} />
       </div>
+
+      <ContactTurnstile state={state} />
 
       <div className="mt-2">
         <button

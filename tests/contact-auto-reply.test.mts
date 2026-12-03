@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { processContactSubmission } from "../lib/contact-submission.ts";
+import { processContactSubmission as submit } from "../lib/contact-submission.ts";
+
+// 既存のメール配送テストでは検証済みのリクエストを使用する。
+function processContactSubmission(...args: Parameters<typeof submit>) {
+  const [data, env, send, logger, now] = args;
+  return submit(data, env, send, logger, now, async () => true);
+}
 
 /**
  * Traceability:

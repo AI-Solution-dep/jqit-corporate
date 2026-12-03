@@ -13,6 +13,7 @@ test("F11-06: buildContactDraft は privacy と website を保存対象外にす
       ["message", "相談内容"],
       ["privacy", "on"],
       ["website", "https://bot.example"],
+      ["cf-turnstile-response", "single-use-token"],
     ]),
     { name: "山田 太郎", message: "相談内容" },
   );
