@@ -123,6 +123,12 @@ const websiteJsonLd = {
         jobTitle: "代表取締役社長",
       },
       award: ["2026年度 財界 BEST AI 100"],
+      // 会社情報の「参画・加入団体」と対応
+      memberOf: {
+        "@type": "Organization",
+        name: "東京商工会議所",
+        url: "https://www.tokyo-cci.or.jp/",
+      },
       // 認証・許認可は lib/site-config.ts の certifications と対応。
       // 一次情報が公開されているものは url を添えて検証可能にする。
       hasCredential: [
