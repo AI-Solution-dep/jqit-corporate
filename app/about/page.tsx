@@ -86,6 +86,7 @@ const history: HistoryYear[] = [
       { text: "2026年度 財界 BEST AI 100 に選出" },
       { month: 10, text: "本社を移転", href: "/news/office-relocation-20261007" },
       { month: 10, text: "関東ITソフトウェア健康保険組合に加入", href: "/news/its-kenpo-20261022" },
+      { month: 12, text: "東京商工会議所に入会", href: "/news/tokyo-cci-membership" },
     ],
   },
 ];
