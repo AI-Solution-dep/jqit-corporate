@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">
+<title>東京商工会議所への入会を伝えるJQITオリジナル案内画像</title>
+<rect width="1200" height="750" fill="#fff"/>
+<path d="M80 110H160" stroke="#e60012" stroke-width="6"/>
+<text x="184" y="124" font-family="'Noto Sans JP', sans-serif" font-size="42" fill="#77736d">加入団体</text>
+<text x="76" y="330" font-family="'Noto Sans JP', sans-serif" font-weight="700" font-size="156" fill="#14140f">東商</text>
+<text x="80" y="475" font-family="'Noto Sans JP', sans-serif" font-weight="700" font-size="96" fill="#e60012">入会</text>
+<text x="80" y="620" font-family="'Noto Sans JP', sans-serif" font-size="39" fill="#57534d">東京商工会議所</text>
+<g transform="translate(895 190)" fill="none" stroke="#e60012" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<path d="M0 260H180M25 260V0H155V260"/>
+<path d="M62 48H78M102 48H118M62 95H78M102 95H118M62 142H78M102 142H118"/>
+<path d="M68 260V200H112V260"/>
+</g>
+</svg>

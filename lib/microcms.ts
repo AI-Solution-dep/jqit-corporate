@@ -68,6 +68,9 @@ const defaultNewsMedia: Record<
   "its-kenpo-20261022": {
     eyecatch: { url: "/badges/its-kenpo-notice.png", width: 1200, height: 750 },
   },
+  "tokyo-cci-membership": {
+    eyecatch: { url: "/badges/tokyo-cci-notice.png", width: 1200, height: 750 },
+  },
   "site-renewal-2026": {
     eyecatch: {
       url: "/natural-tech-wide.webp",
