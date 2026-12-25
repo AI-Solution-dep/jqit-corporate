@@ -155,6 +155,7 @@ export const footerNav: { head: string; links: FooterLink[] }[] = [
       { label: "ニュース", href: "/news" },
       { label: "お問い合わせ", href: "/contact" },
       { label: "情報セキュリティ基本方針", href: "/security-policy" },
+      { label: "マージン率等の情報提供", href: "/margin-info" },
     ],
   },
   {

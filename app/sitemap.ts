@@ -92,6 +92,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.4,
     },
     {
+      url: `${base}/margin-info`,
+      lastModified: STATIC_PAGE_LAST_MODIFIED,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    },
+    {
       url: `${base}/contact`,
       lastModified: STATIC_PAGE_LAST_MODIFIED,
       changeFrequency: "yearly",
